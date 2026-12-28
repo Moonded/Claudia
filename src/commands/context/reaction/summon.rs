@@ -26,12 +26,13 @@ pub async fn calling(
         .expect("MESSAGES is not empty");
 
     message.reply_ping(ctx, line).await?;
+    let channel_name = message.channel_id.name(ctx).await?;
 
     log!(
-        "Summoing: user {} on message {} in channel {}, guild {:?}",
+        "Summoing: user {} on message {} in {}, guild {:?}",
         ctx.author().name,
-        message.id,
         message.channel_id,
+        channel_name,
         ctx.guild_id()
             .map_or_else(|| "DM".to_string(), |id| id.to_string()),
     );

@@ -26,12 +26,13 @@ pub async fn agree(
         .expect("MESSAGES is not empty");
 
     message.reply_ping(ctx, line).await?;
+    let channel_name = message.channel_id.name(ctx).await?;
 
     log!(
-        "Agreeing: user {} on message {} in channel {}, guild {:?}",
+        "Agreeing: user {} on message {} in {}, guild {:?}",
         ctx.author().name,
-        message.id,
         message.channel_id,
+        channel_name,
         ctx.guild_id()
             .map_or_else(|| "DM".to_string(), |id| id.to_string()),
     );

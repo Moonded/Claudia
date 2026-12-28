@@ -25,14 +25,15 @@ pub async fn eyes(
             },
         )
         .await?;
+    let channel_name = message.channel_id.name(ctx).await?;
 
     log!(
-        r#"eyes emoji: user {} ({}) on message {} in channel {}, guild {:?}"#,
+        r#"Eyes emoji: user {} on message {} in {}, guild {:?}"#,
         ctx.author().name,
-        ctx.author().id,
-        message.id,
         message.channel_id,
-        ctx.guild_id(),
+        channel_name,
+        ctx.guild_id()
+            .map_or_else(|| "DM".to_string(), |id| id.to_string()),
     );
 
     ctx.say("Done.").await?;

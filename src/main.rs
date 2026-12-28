@@ -79,7 +79,9 @@ async fn main() -> Result<(), Error> {
         })
         .build();
 
-    let mut client = serenity::ClientBuilder::new(token, GatewayIntents::DIRECT_MESSAGES)
+    let intents = GatewayIntents::DIRECT_MESSAGES;
+
+    let mut client = serenity::ClientBuilder::new(token, intents)
         .status(serenity::OnlineStatus::Offline)
         .framework(framework)
         .await?;

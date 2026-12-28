@@ -1,4 +1,5 @@
 use ::serenity::all::prelude::GatewayIntents;
+use ::serenity::model::id::ChannelId;
 use poise::serenity_prelude as serenity;
 use std::collections::HashSet;
 use std::{env, path::Path, process};
@@ -13,12 +14,11 @@ pub type Error = Box<dyn std::error::Error + Send + Sync>;
 pub type Context<'a> = poise::Context<'a, Data, Error>;
 pub type Framework<'a> = poise::FrameworkContext<'a, Data, Error>;
 
-async fn event_handler(
-    _framework: Framework<'_>,
-    event: &serenity::FullEvent,
-) -> Result<(), Error> {
+async fn event_handler(framework: Framework<'_>, event: &serenity::FullEvent) -> Result<(), Error> {
+    let ctx = &framework.serenity_context;
+
     // Give us a console info whenever the bot is ready.
-    events::ready::ready(event)?;
+    events::ready::ready(ctx, event).await?;
 
     Ok(())
 }
@@ -87,13 +87,28 @@ async fn main() -> Result<(), Error> {
         .await?;
 
     let shard_manager = client.shard_manager.clone();
+    let http = client.http.clone();
+
     tokio::spawn(async move {
         wait_for_signal().await;
+
+        let id: u64 = env::var("LOG")
+            .expect("Missing LOG")
+            .parse::<u64>()
+            .expect("Failed to parse number");
+
+        let log_channel = ChannelId::new(id);
+
+        if let Err(e) = log_channel.say(http, "Shutting down...").await {
+            error!("Failed to send shutdown message: {}", e);
+        }
+
         shard_manager.shutdown_all().await;
     });
 
-    client.start().await?;
-    println!("Bot shut down cleanly.");
+    client.start_autosharded().await?;
+
+    log!("Bot shut down cleanly.");
 
     Ok(())
 }

@@ -4,6 +4,7 @@ use std::collections::HashSet;
 use std::{env, path::Path, process};
 
 mod commands;
+mod data;
 mod events;
 pub mod logger;
 
@@ -52,15 +53,18 @@ async fn main() -> Result<(), Error> {
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
             commands: vec![
-                commands::context::down::thumbs_down(),
-                commands::context::react_eyes::eyes(),
-                commands::context::up::thumbs_up(),
-                commands::context::project::project(),
-                commands::context::summon::calling(),
-                commands::context::disagree::disagree(),
-                commands::context::agree::agree(),
-                commands::request::request_access(),
-                commands::access::grant_access(),
+                commands::context::emojis::thumbs_down::thumbs_down(),
+                commands::context::emojis::thumbs_up::thumbs_up(),
+                commands::context::emojis::eyes::eyes(),
+                commands::context::reaction::project::project(),
+                commands::context::reaction::summon::calling(),
+                commands::context::reaction::disagree::disagree(),
+                commands::context::reaction::agree::agree(),
+                commands::context::reaction::name::name(),
+                commands::context::reaction::refuse::refuse(),
+                commands::slash::request::request_access(),
+                commands::slash::access::grant_access(),
+                commands::slash::shutdown::shutdown(),
             ],
             event_handler: move |framework, event| Box::pin(event_handler(framework, event)),
             owners: HashSet::from([serenity::UserId::new(220278978898821121)]),
@@ -75,11 +79,35 @@ async fn main() -> Result<(), Error> {
         })
         .build();
 
-    let client = serenity::ClientBuilder::new(token, GatewayIntents::DIRECT_MESSAGES)
+    let mut client = serenity::ClientBuilder::new(token, GatewayIntents::DIRECT_MESSAGES)
         .status(serenity::OnlineStatus::Offline)
         .framework(framework)
-        .await;
-    client.unwrap().start().await.unwrap();
+        .await?;
+
+    let shard_manager = client.shard_manager.clone();
+    tokio::spawn(async move {
+        wait_for_signal().await;
+        shard_manager.shutdown_all().await;
+    });
+
+    client.start().await?;
+    println!("Bot shut down cleanly.");
 
     Ok(())
+}
+
+async fn wait_for_signal() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{SignalKind, signal};
+        let mut term = signal(SignalKind::terminate()).expect("SIGTERM handler");
+        tokio::select! {
+            _ = tokio::signal::ctrl_c() => {}
+            _ = term.recv() => {}
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = tokio::signal::ctrl_c().await;
+    }
 }

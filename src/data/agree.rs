@@ -1,7 +1,3 @@
-use crate::{Context, Error, log};
-use poise::serenity_prelude as serenity;
-use rand::seq::IndexedRandom;
-
 pub const MESSAGES: [&str; 50] = [
     "Yes, totally.",
     "I agree.",
@@ -54,36 +50,3 @@ pub const MESSAGES: [&str; 50] = [
     "You convinced me.",
     "W take.",
 ];
-
-#[poise::command(
-    context_menu_command = "agree",
-    ephemeral,
-    guild_cooldown = 10,
-    member_cooldown = 150
-)]
-pub async fn agree(
-    ctx: Context<'_>,
-    #[description = "agree"] message: serenity::Message,
-) -> Result<(), Error> {
-    // Defer so Discord doesn't time out while we react and reply
-    ctx.defer_ephemeral().await?;
-
-    let line = *MESSAGES
-        .choose(&mut rand::rng())
-        .expect("MESSAGES is not empty");
-
-    message.reply_ping(ctx, line).await?;
-
-    log!(
-        r#"agree: user {} ({}) on message {} in channel {}, guild {:?}: "{}""#,
-        ctx.author().name,
-        ctx.author().id,
-        message.id,
-        message.channel_id,
-        ctx.guild_id(),
-        line
-    );
-
-    ctx.say("Done.").await?;
-    Ok(())
-}

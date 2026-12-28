@@ -2,15 +2,19 @@ use crate::{Context, Error, log};
 use poise::serenity_prelude as serenity;
 
 #[poise::command(
-    context_menu_command = "Eyes",
+    context_menu_command = "React Eyes",
     ephemeral,
     guild_cooldown = 10,
     member_cooldown = 150
 )]
 pub async fn eyes(
     ctx: Context<'_>,
-    #[description = "eyes"] message: serenity::Message,
+    #[description = "React with a custom eye emoji."] message: serenity::Message,
 ) -> Result<(), Error> {
+    if message.author.bot {
+        return Ok(());
+    }
+
     message
         .react(
             ctx,

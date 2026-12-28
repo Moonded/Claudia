@@ -24,7 +24,7 @@ pub async fn request_access(ctx: Context<'_>) -> Result<(), Error> {
 
     match sent {
         Ok(_) => {
-            ctx.say("Your request has been sent.").await?;
+            ctx.say("Your request has been sent.\nPlease enable your DMs for this Bot to recieve the grant message.").await?;
             log!(
                 "request_access: sent request from {} ({})",
                 requester.name,

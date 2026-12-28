@@ -1,0 +1,41 @@
+use crate::{Context, Error, data, log};
+use poise::serenity_prelude as serenity;
+use rand::seq::IndexedRandom;
+
+#[poise::command(
+    context_menu_command = "Agreeing",
+    ephemeral,
+    guild_cooldown = 10,
+    member_cooldown = 150
+)]
+pub async fn agree(
+    ctx: Context<'_>,
+    #[description = "To agree to a message."] message: serenity::Message,
+) -> Result<(), Error> {
+    if message.author.bot {
+        return Ok(());
+    }
+
+    // Defer so Discord doesn't time out while we react and reply
+    ctx.defer_ephemeral().await?;
+
+    let messages = data::agree::MESSAGES;
+
+    let line = *messages
+        .choose(&mut rand::rng())
+        .expect("MESSAGES is not empty");
+
+    message.reply_ping(ctx, line).await?;
+
+    log!(
+        "Agreeing: user {} on message {} in channel {}, guild {:?}",
+        ctx.author().name,
+        message.id,
+        message.channel_id,
+        ctx.guild_id()
+            .map_or_else(|| "DM".to_string(), |id| id.to_string()),
+    );
+
+    ctx.say("Done.").await?;
+    Ok(())
+}

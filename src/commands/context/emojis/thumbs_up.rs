@@ -20,7 +20,7 @@ pub async fn thumbs_up(
             ctx,
             serenity::ReactionType::Custom {
                 animated: false,
-                id: serenity::EmojiId::new(1586798835777150996),
+                id: serenity::EmojiId::new(1586797443649904650),
                 name: Some("thumbs_up".to_string()),
             },
         )

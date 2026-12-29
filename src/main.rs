@@ -62,6 +62,7 @@ async fn main() -> Result<(), Error> {
                 commands::context::reaction::agree::agree(),
                 commands::context::reaction::name::name(),
                 commands::context::reaction::refuse::refuse(),
+                commands::context::reaction::coin_flip::coin_flip(),
                 commands::slash::request::request_access(),
                 commands::slash::access::grant_access(),
                 commands::slash::shutdown::shutdown(),

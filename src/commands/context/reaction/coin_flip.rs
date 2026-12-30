@@ -6,7 +6,8 @@ use rand::seq::IndexedRandom;
     context_menu_command = "Coin Flip",
     ephemeral,
     guild_cooldown = 10,
-    member_cooldown = 150
+    member_cooldown = 150,
+    guild_only
 )]
 pub async fn coin_flip(
     ctx: Context<'_>,
@@ -34,13 +35,17 @@ pub async fn coin_flip(
     message.reply_ping(ctx, line).await?;
     let channel_name = message.channel_id.name(ctx).await?;
 
+    let guild_name = ctx
+        .guild()
+        .map(|guild| guild.name.clone())
+        .unwrap_or_else(|| "Unknown".to_string());
+
     log!(
-        "Coin Flip: user {} on message {} in {}, guild {:?}",
+        "Coin Flip: user {} on message {} in {}, guild: {:?}",
         ctx.author().name,
-        message.id,
+        message.channel_id,
         channel_name,
-        ctx.guild_id()
-            .map_or_else(|| "DM".to_string(), |id| id.to_string()),
+        guild_name
     );
 
     ctx.say("Done.").await?;

@@ -6,7 +6,8 @@ use rand::seq::IndexedRandom;
     context_menu_command = "Refusing",
     ephemeral,
     guild_cooldown = 10,
-    member_cooldown = 150
+    member_cooldown = 150,
+    guild_only
 )]
 pub async fn refuse(
     ctx: Context<'_>,
@@ -28,13 +29,17 @@ pub async fn refuse(
     message.reply_ping(ctx, line).await?;
     let channel_name = message.channel_id.name(ctx).await?;
 
+    let guild_name = ctx
+        .guild()
+        .map(|guild| guild.name.clone())
+        .unwrap_or_else(|| "Unknown".to_string());
+
     log!(
-        "Refusing: user {} on message {} in {}, guild {:?}",
+        "Refusing: user {} on message {} in {}, guild: {:?}",
         ctx.author().name,
         message.channel_id,
         channel_name,
-        ctx.guild_id()
-            .map_or_else(|| "DM".to_string(), |id| id.to_string()),
+        guild_name
     );
 
     ctx.say("Done.").await?;

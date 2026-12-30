@@ -1,0 +1,29 @@
+CREATE TABLE IF NOT EXISTS global_stats (
+    guild_id BIGINT PRIMARY KEY,
+    eyes_emoji INTEGER NOT NULL DEFAULT 0,
+    thumbs_down_emoji INTEGER NOT NULL DEFAULT 0,
+    thumbs_up_emoji INTEGER NOT NULL DEFAULT 0,
+    agree INTEGER NOT NULL DEFAULT 0,
+    coin_flip INTEGER NOT NULL DEFAULT 0,
+    disagree INTEGER NOT NULL DEFAULT 0,
+    name INTEGER NOT NULL DEFAULT 0,
+    project INTEGER NOT NULL DEFAULT 0,
+    refuse INTEGER NOT NULL DEFAULT 0,
+    summon INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS user_stats (
+    guild_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    eyes_emoji INTEGER NOT NULL DEFAULT 0,
+    thumbs_down_emoji INTEGER NOT NULL DEFAULT 0,
+    thumbs_up_emoji INTEGER NOT NULL DEFAULT 0,
+    agree INTEGER NOT NULL DEFAULT 0,
+    coin_flip INTEGER NOT NULL DEFAULT 0,
+    disagree INTEGER NOT NULL DEFAULT 0,
+    name INTEGER NOT NULL DEFAULT 0,
+    project INTEGER NOT NULL DEFAULT 0,
+    refuse INTEGER NOT NULL DEFAULT 0,
+    summon INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (guild_id, user_id)
+);

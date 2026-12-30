@@ -56,7 +56,16 @@ async fn main() -> Result<(), Error> {
     let database_url = env::var("DATABASE_URL").expect("Missing DATABASE_URL");
 
     // Connect and migrate before going anywhere near Discord, so a bad database fails fast.
-    let pool = db::connect(&database_url).await?;
+    let pool = match db::connect(&database_url).await {
+        Ok(pool) => {
+            log!("Connected to the database and applied migrations.");
+            pool
+        }
+        Err(e) => {
+            error!("Failed to set up the database: {}", e);
+            process::exit(1);
+        }
+    };
     let setup_pool = pool.clone();
 
     let framework = poise::Framework::builder()

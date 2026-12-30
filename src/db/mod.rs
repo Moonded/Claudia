@@ -25,7 +25,7 @@ pub enum Stat {
     Summon,
     Eyes,
     ThumbsDown,
-    ThumbsUp, // add the rest as you need them
+    ThumbsUp,
 }
 
 impl Stat {
@@ -36,11 +36,11 @@ impl Stat {
             Stat::CoinFlip => "coin_flip",
             Stat::Name => "name",
             Stat::Project => "project",
-            Stat::Summon => "summon",
-            Stat::Eyes => "eyes",
-            Stat::ThumbsDown => "thumbs_down",
             Stat::Refuse => "refuse",
-            Stat::ThumbsUp => "thumbs_up",
+            Stat::Summon => "summon",
+            Stat::Eyes => "eyes_emoji",
+            Stat::ThumbsDown => "thumbs_down_emoji",
+            Stat::ThumbsUp => "thumbs_up_emoji",
         }
     }
 }
@@ -72,4 +72,43 @@ pub async fn record(
     .await?;
 
     tx.commit().await
+}
+
+#[derive(Default, sqlx::FromRow)]
+pub struct Counts {
+    pub eyes_emoji: i32,
+    pub thumbs_down_emoji: i32,
+    pub thumbs_up_emoji: i32,
+    pub agree: i32,
+    pub coin_flip: i32,
+    pub disagree: i32,
+    pub name: i32,
+    pub project: i32,
+    pub refuse: i32,
+    pub summon: i32,
+}
+
+pub async fn user_counts(
+    pool: &PgPool,
+    guild_id: u64,
+    user_id: u64,
+) -> Result<Counts, sqlx::Error> {
+    let row = sqlx::query_as::<_, Counts>(
+        "SELECT * FROM user_stats WHERE guild_id = $1 AND user_id = $2",
+    )
+    .bind(guild_id as i64)
+    .bind(user_id as i64)
+    .fetch_optional(pool)
+    .await?;
+
+    Ok(row.unwrap_or_default())
+}
+
+pub async fn guild_counts(pool: &PgPool, guild_id: u64) -> Result<Counts, sqlx::Error> {
+    let row = sqlx::query_as::<_, Counts>("SELECT * FROM global_stats WHERE guild_id = $1")
+        .bind(guild_id as i64)
+        .fetch_optional(pool)
+        .await?;
+
+    Ok(row.unwrap_or_default())
 }

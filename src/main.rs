@@ -75,6 +75,7 @@ async fn main() -> Result<(), Error> {
                 commands::slash::request::request_access(),
                 commands::slash::access::grant_access(),
                 commands::slash::shutdown::shutdown(),
+                commands::slash::stats::stats(),
             ],
             event_handler: move |framework, event| Box::pin(event_handler(framework, event)),
             owners: HashSet::from([serenity::UserId::new(220278978898821121)]),

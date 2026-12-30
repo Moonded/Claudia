@@ -1,4 +1,4 @@
-use crate::{Context, Error, data, log};
+use crate::{Context, Error, data, db, error, log};
 use poise::serenity_prelude as serenity;
 use rand::seq::IndexedRandom;
 
@@ -6,13 +6,14 @@ use rand::seq::IndexedRandom;
     context_menu_command = "Agreeing",
     ephemeral,
     guild_cooldown = 10,
-    member_cooldown = 150
+    member_cooldown = 150,
+    guild_only
 )]
 pub async fn agree(
     ctx: Context<'_>,
     #[description = "To agree to a message."] message: serenity::Message,
 ) -> Result<(), Error> {
-    if message.author.bot || message.guild(ctx.cache()).is_none() {
+    if message.author.bot {
         return Ok(());
     }
 
@@ -26,6 +27,23 @@ pub async fn agree(
         .expect("MESSAGES is not empty");
 
     message.reply_ping(ctx, line).await?;
+
+    let Some(guild_id) = ctx.guild_id() else {
+        ctx.say("This only works in a server.").await?;
+        return Ok(());
+    };
+
+    if let Err(e) = db::record(
+        &ctx.data().db,
+        db::Stat::Agree,
+        guild_id.get(),
+        ctx.author().id.get(),
+    )
+    .await
+    {
+        error!("Failed to record agree stat: {}", e);
+    }
+
     let channel_name = message.channel_id.name(ctx).await?;
 
     let guild_name = ctx

@@ -1,4 +1,4 @@
-use crate::{Context, Error, log};
+use crate::{Context, Error, db, error, log};
 use poise::serenity_prelude as serenity;
 
 #[poise::command(
@@ -41,5 +41,22 @@ pub async fn eyes(
     );
 
     ctx.say("Done.").await?;
+
+    let Some(guild_id) = ctx.guild_id() else {
+        ctx.say("This only works in a server.").await?;
+        return Ok(());
+    };
+
+    if let Err(e) = db::record(
+        &ctx.data().db,
+        db::Stat::Eyes,
+        guild_id.get(),
+        ctx.author().id.get(),
+    )
+    .await
+    {
+        error!("Failed to record agree stat: {}", e);
+    }
+
     Ok(())
 }

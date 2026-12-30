@@ -1,4 +1,4 @@
-use crate::{Context, Error, data, log};
+use crate::{Context, Error, data, db, error, log};
 use poise::serenity_prelude as serenity;
 use rand::seq::IndexedRandom;
 
@@ -27,6 +27,23 @@ pub async fn calling(
         .expect("MESSAGES is not empty");
 
     message.reply_ping(ctx, line).await?;
+
+    let Some(guild_id) = ctx.guild_id() else {
+        ctx.say("This only works in a server.").await?;
+        return Ok(());
+    };
+
+    if let Err(e) = db::record(
+        &ctx.data().db,
+        db::Stat::Summon,
+        guild_id.get(),
+        ctx.author().id.get(),
+    )
+    .await
+    {
+        error!("Failed to record agree stat: {}", e);
+    }
+
     let channel_name = message.channel_id.name(ctx).await?;
 
     let guild_name = ctx

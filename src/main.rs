@@ -1,15 +1,19 @@
 use ::serenity::all::prelude::GatewayIntents;
 use ::serenity::model::id::ChannelId;
 use poise::serenity_prelude as serenity;
+use sqlx::PgPool;
 use std::collections::HashSet;
 use std::{env, path::Path, process};
 
 mod commands;
 mod data;
+mod db;
 mod events;
 pub mod logger;
 
-pub struct Data {}
+pub struct Data {
+    pub db: PgPool,
+}
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
 pub type Context<'a> = poise::Context<'a, Data, Error>;
 pub type Framework<'a> = poise::FrameworkContext<'a, Data, Error>;
@@ -49,6 +53,11 @@ async fn main() -> Result<(), Error> {
     });
 
     let token: String = env::var("DISCORD_TOKEN").expect("Missing DISCORD_TOKEN");
+    let database_url = env::var("DATABASE_URL").expect("Missing DATABASE_URL");
+
+    // Connect and migrate before going anywhere near Discord, so a bad database fails fast.
+    let pool = db::connect(&database_url).await?;
+    let setup_pool = pool.clone();
 
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
@@ -75,7 +84,7 @@ async fn main() -> Result<(), Error> {
         .setup(move |ctx, _ready, framework| {
             Box::pin(async move {
                 poise::builtins::register_globally(ctx, &framework.options().commands).await?;
-                Ok(Data {})
+                Ok(Data { db: setup_pool })
             })
         })
         .build();
@@ -108,6 +117,8 @@ async fn main() -> Result<(), Error> {
     });
 
     client.start_autosharded().await?;
+
+    pool.close().await;
 
     log!("Bot shut down cleanly.");
 

@@ -20,8 +20,8 @@ pub async fn coin_flip(
     // Defer so Discord doesn't time out while we reply
     ctx.defer_ephemeral().await?;
 
-    // 50/50 between heads and tails, then a random line for that side
-    let messages: &[&str] = if rand::random::<bool>() {
+    // make the odds more tail heavy.
+    let messages: &[&str] = if rand::random_bool(0.3) {
         &data::coin_flip::HEADS
     } else {
         &data::coin_flip::TAILS

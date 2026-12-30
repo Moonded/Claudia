@@ -28,6 +28,8 @@ pub async fn refuse(
 
     message.reply_ping(ctx, line).await?;
 
+    ctx.say("Done.").await?;
+
     let Some(guild_id) = ctx.guild_id() else {
         ctx.say("This only works in a server.").await?;
         return Ok(());
@@ -44,7 +46,16 @@ pub async fn refuse(
         error!("Failed to record agree stat: {}", e);
     }
 
-    let channel_name = message.channel_id.name(ctx).await?;
+    let channel_name = message
+        .guild_id
+        .and_then(|guild_id| ctx.cache().guild(guild_id))
+        .and_then(|guild| {
+            guild
+                .channels
+                .get(&message.channel_id)
+                .map(|channel| channel.name.clone())
+        })
+        .unwrap_or_else(|| "Unknown".to_string());
 
     let guild_name = ctx
         .guild()
@@ -59,6 +70,5 @@ pub async fn refuse(
         guild_name
     );
 
-    ctx.say("Done.").await?;
     Ok(())
 }

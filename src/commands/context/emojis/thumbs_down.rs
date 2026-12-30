@@ -1,5 +1,6 @@
 use crate::{Context, Error, db, error, log};
 use poise::serenity_prelude as serenity;
+use std::env;
 
 #[poise::command(
     context_menu_command = "React thumbs down",
@@ -16,17 +17,35 @@ pub async fn thumbs_down(
         return Ok(());
     }
 
+    let token: u64 = env::var("THUMBS_DOWN")
+        .expect("Missing EYE")
+        .parse::<u64>()
+        .expect("Coulnd't parse emoji ID.");
+
     message
         .react(
             ctx,
             serenity::ReactionType::Custom {
                 animated: false,
-                id: serenity::EmojiId::new(1586798835777150996),
+                id: serenity::EmojiId::new(token),
                 name: Some("thumbs_down".to_string()),
             },
         )
         .await?;
-    let channel_name = message.channel_id.name(ctx).await?;
+
+    ctx.say("Done.").await?;
+
+    let channel_name = message
+        .guild_id
+        .and_then(|guild_id| ctx.cache().guild(guild_id))
+        .and_then(|guild| {
+            guild
+                .channels
+                .get(&message.channel_id)
+                .map(|channel| channel.name.clone())
+        })
+        .unwrap_or_else(|| "Unknown".to_string());
+
     let guild_name = ctx
         .guild()
         .map(|guild| guild.name.clone())
@@ -39,8 +58,6 @@ pub async fn thumbs_down(
         channel_name,
         guild_name
     );
-
-    ctx.say("Done.").await?;
 
     let Some(guild_id) = ctx.guild_id() else {
         ctx.say("This only works in a server.").await?;

@@ -13,7 +13,7 @@ pub async fn disagree(
     ctx: Context<'_>,
     #[description = "To dissagree to a message"] message: serenity::Message,
 ) -> Result<(), Error> {
-    if message.author.bot || message.guild(ctx.cache()).is_none() {
+    if message.author.bot {
         return Ok(());
     }
 
@@ -33,6 +33,8 @@ pub async fn disagree(
         return Ok(());
     };
 
+    ctx.say("Done.").await?;
+
     if let Err(e) = db::record(
         &ctx.data().db,
         db::Stat::Disagree,
@@ -44,7 +46,16 @@ pub async fn disagree(
         error!("Failed to record agree stat: {}", e);
     }
 
-    let channel_name = message.channel_id.name(ctx).await?;
+    let channel_name = message
+        .guild_id
+        .and_then(|guild_id| ctx.cache().guild(guild_id))
+        .and_then(|guild| {
+            guild
+                .channels
+                .get(&message.channel_id)
+                .map(|channel| channel.name.clone())
+        })
+        .unwrap_or_else(|| "Unknown".to_string());
 
     let guild_name = ctx
         .guild()
@@ -59,6 +70,5 @@ pub async fn disagree(
         guild_name
     );
 
-    ctx.say("Done.").await?;
     Ok(())
 }

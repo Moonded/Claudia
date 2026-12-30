@@ -13,7 +13,7 @@ pub async fn name(
     ctx: Context<'_>,
     #[description = r#"If a messages contains "claudia"."#] message: serenity::Message,
 ) -> Result<(), Error> {
-    if message.author.bot || message.guild(ctx.cache()).is_none() {
+    if message.author.bot {
         return Ok(());
     }
 
@@ -27,6 +27,8 @@ pub async fn name(
         .expect("MESSAGES is not empty");
 
     message.reply_ping(ctx, line).await?;
+
+    ctx.say("Done.").await?;
 
     let Some(guild_id) = ctx.guild_id() else {
         ctx.say("This only works in a server.").await?;
@@ -44,7 +46,16 @@ pub async fn name(
         error!("Failed to record agree stat: {}", e);
     }
 
-    let channel_name = message.channel_id.name(ctx).await?;
+    let channel_name = message
+        .guild_id
+        .and_then(|guild_id| ctx.cache().guild(guild_id))
+        .and_then(|guild| {
+            guild
+                .channels
+                .get(&message.channel_id)
+                .map(|channel| channel.name.clone())
+        })
+        .unwrap_or_else(|| "Unknown".to_string());
 
     let guild_name = ctx
         .guild()
@@ -58,6 +69,6 @@ pub async fn name(
         channel_name,
         guild_name
     );
-    ctx.say("Done.").await?;
+
     Ok(())
 }

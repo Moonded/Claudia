@@ -17,9 +17,6 @@ pub async fn agree(
         return Ok(());
     }
 
-    // Defer so Discord doesn't time out while we react and reply
-    ctx.defer_ephemeral().await?;
-
     let messages = data::agree::MESSAGES;
 
     let line = *messages
@@ -27,6 +24,8 @@ pub async fn agree(
         .expect("MESSAGES is not empty");
 
     message.reply_ping(ctx, line).await?;
+
+    ctx.say("Done.").await?;
 
     let Some(guild_id) = ctx.guild_id() else {
         ctx.say("This only works in a server.").await?;
@@ -44,7 +43,16 @@ pub async fn agree(
         error!("Failed to record agree stat: {}", e);
     }
 
-    let channel_name = message.channel_id.name(ctx).await?;
+    let channel_name = message
+        .guild_id
+        .and_then(|guild_id| ctx.cache().guild(guild_id))
+        .and_then(|guild| {
+            guild
+                .channels
+                .get(&message.channel_id)
+                .map(|channel| channel.name.clone())
+        })
+        .unwrap_or_else(|| "Unknown".to_string());
 
     let guild_name = ctx
         .guild()
@@ -59,6 +67,5 @@ pub async fn agree(
         guild_name
     );
 
-    ctx.say("Done.").await?;
     Ok(())
 }

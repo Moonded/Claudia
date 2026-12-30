@@ -53,7 +53,7 @@ async fn main() -> Result<(), Error> {
     });
 
     let token: String = env::var("DISCORD_TOKEN").expect("Missing DISCORD_TOKEN");
-    let database_url = env::var("DATABASE_URL").expect("Missing DATABASE_URL");
+    let database_url: String = env::var("DATABASE_URL").expect("Missing DATABASE_URL");
 
     // Connect and migrate before going anywhere near Discord, so a bad database fails fast.
     let pool = match db::connect(&database_url).await {
@@ -93,7 +93,12 @@ async fn main() -> Result<(), Error> {
         })
         .setup(move |ctx, _ready, framework| {
             Box::pin(async move {
-                poise::builtins::register_globally(ctx, &framework.options().commands).await?;
+                poise::builtins::register_in_guild(
+                    ctx,
+                    &framework.options().commands,
+                    serenity::GuildId::new(1278051511087399114),
+                )
+                .await?;
                 Ok(Data { db: setup_pool })
             })
         })
